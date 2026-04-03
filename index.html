@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Tik$Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f; --surface: #13131a; --surface2: #1c1c27;
+  --border: #2a2a3d; --pink: #ff2d78; --cyan: #00f0ff;
+  --yellow: #ffe600; --green: #00e87a; --text: #f0f0ff; --muted: #6b6b8a;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { background:var(--bg); color:var(--text); font-family:'Space Mono',monospace; min-height:100vh; padding-bottom:90px; }
+
+/* HEADER */
+.header { background:linear-gradient(135deg,#0d0d18,#1a0a1a); border-bottom:1px solid var(--border); padding:16px 18px 14px; position:sticky; top:0; z-index:100; }
+.header-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.logo { font-family:'Syne',sans-serif; font-weight:800; font-size:18px; }
+.logo span { color:var(--pink); }
+.month-nav { display:flex; align-items:center; gap:6px; }
+.nav-btn { background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:6px; width:26px; height:26px; font-size:14px; cursor:pointer; line-height:1; }
+.month-nav-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; min-width:88px; text-align:center; }
+.progress-wrap { background:var(--surface2); border-radius:4px; height:7px; overflow:hidden; margin-bottom:8px; }
+.progress-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--pink),var(--cyan)); transition:width 0.6s cubic-bezier(0.4,0,0.2,1); position:relative; }
+.progress-fill::after { content:''; position:absolute; right:0; top:0; bottom:0; width:5px; background:white; border-radius:3px; box-shadow:0 0 8px var(--cyan); }
+.progress-stats { display:flex; justify-content:space-between; align-items:flex-end; }
+.total-big { font-family:'Syne',sans-serif; font-weight:800; font-size:26px; line-height:1; color:var(--cyan); }
+.total-big span { font-size:13px; color:var(--muted); margin-left:2px; }
+.goal-info { text-align:right; font-size:11px; color:var(--muted); line-height:1.7; }
+.goal-info strong { color:var(--yellow); font-size:13px; }
+.pct-badge { display:inline-block; background:var(--pink); color:white; font-family:'Syne',sans-serif; font-weight:700; font-size:11px; padding:2px 7px; border-radius:20px; margin-left:4px; }
+.pct-badge.hit { background:var(--green); color:#000; }
+
+/* TABS */
+.tabs { display:flex; background:var(--surface); border-bottom:1px solid var(--border); position:sticky; top:116px; z-index:99; }
+.tab { flex:1; padding:11px 0; text-align:center; font-size:11px; color:var(--muted); cursor:pointer; letter-spacing:1px; text-transform:uppercase; border-bottom:2px solid transparent; transition:all 0.2s; }
+.tab.active { color:var(--cyan); border-bottom-color:var(--cyan); }
+
+/* SECTIONS */
+.section { display:none; padding:16px; }
+.section.active { display:block; }
+
+/* INPUT */
+.date-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.date-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+.date-nav { display:flex; align-items:center; gap:6px; }
+.date-val { font-family:'Syne',sans-serif; font-weight:700; font-size:13px; color:var(--text); }
+.today-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--cyan); margin-left:5px; vertical-align:middle; }
+
+.account-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:13px 14px; margin-bottom:10px; display:flex; align-items:center; gap:11px; }
+.account-icon { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; flex-shrink:0; font-family:'Syne',sans-serif; }
+.account-info { flex:1; min-width:0; }
+.account-name { font-size:13px; font-family:'Syne',sans-serif; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px; }
+.account-sub { font-size:11px; color:var(--muted); }
+.amount-input { width:88px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:'Space Mono',monospace; font-size:15px; padding:8px 10px; text-align:right; outline:none; transition:border-color 0.2s; }
+.amount-input:focus { border-color:var(--cyan); box-shadow:0 0 0 2px rgba(0,240,255,0.1); }
+.amount-input::placeholder { color:var(--muted); }
+
+.save-btn { width:100%; padding:14px; background:linear-gradient(135deg,var(--pink),#c0175a); border:none; border-radius:10px; color:white; font-family:'Syne',sans-serif; font-weight:800; font-size:14px; letter-spacing:1px; cursor:pointer; margin-top:6px; text-transform:uppercase; transition:opacity 0.2s,transform 0.1s; }
+.save-btn:active { transform:scale(0.98); opacity:0.9; }
+.save-btn.saved { background:linear-gradient(135deg,#00c46e,#007a42); }
+
+.add-account-row { display:flex; gap:8px; margin-top:14px; align-items:center; }
+.add-input { flex:1; background:var(--surface2); border:1px dashed var(--border); border-radius:8px; color:var(--text); font-family:'Space Mono',monospace; font-size:13px; padding:9px 12px; outline:none; }
+.add-input:focus { border-color:var(--yellow); }
+.add-input::placeholder { color:var(--muted); }
+.add-btn { background:var(--surface2); border:1px solid var(--yellow); color:var(--yellow); border-radius:8px; padding:9px 13px; font-family:'Syne',sans-serif; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; }
+
+/* STATS */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:13px; }
+.stat-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:5px; }
+.stat-value { font-family:'Syne',sans-serif; font-weight:800; font-size:20px; }
+.cyan { color:var(--cyan); } .yellow { color:var(--yellow); } .green { color:var(--green); } .pink { color:var(--pink); }
+
+.projection-chip { display:flex; align-items:flex-start; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:13px 14px; margin-bottom:14px; }
+.proj-icon { font-size:20px; flex-shrink:0; margin-top:1px; }
+.proj-text { font-size:12px; color:var(--muted); line-height:1.7; }
+.proj-text strong { color:var(--text); font-size:13px; display:block; margin-bottom:2px; }
+
+.section-title { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:10px; margin-top:4px; }
+.account-breakdown { background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.breakdown-row { display:flex; align-items:center; padding:11px 14px; gap:10px; border-bottom:1px solid var(--border); }
+.breakdown-row:last-child { border-bottom:none; }
+.breakdown-name { font-size:12px; font-family:'Syne',sans-serif; font-weight:700; width:100px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.breakdown-bar-wrap { flex:1; height:5px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+.breakdown-bar { height:100%; border-radius:3px; transition:width 0.5s ease; }
+.breakdown-amt { font-size:12px; color:var(--cyan); width:60px; text-align:right; font-weight:700; }
+
+/* HISTORY */
+.history-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.history-month-label { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; }
+.history-month-total { font-size:13px; color:var(--cyan); font-weight:700; font-family:'Syne',sans-serif; }
+.history-empty { text-align:center; color:var(--muted); font-size:13px; margin-top:40px; line-height:2; }
+.history-day { background:var(--surface); border:1px solid var(--border); border-radius:10px; margin-bottom:8px; overflow:hidden; }
+.history-day.empty-day { opacity:0.35; }
+.history-day-header { display:flex; justify-content:space-between; align-items:center; padding:11px 13px; cursor:pointer; }
+.history-day-header.open { border-bottom:1px solid var(--border); }
+.history-day-date { font-family:'Syne',sans-serif; font-weight:700; font-size:12px; }
+.history-day-right { display:flex; align-items:center; gap:8px; }
+.history-day-total { font-size:13px; font-weight:700; color:var(--cyan); font-family:'Syne',sans-serif; }
+.history-day-total.empty { color:var(--muted); font-size:11px; font-weight:400; }
+.del-day-btn { background:none; border:1px solid #ff4444; color:#ff4444; border-radius:5px; padding:3px 7px; font-size:10px; cursor:pointer; }
+.history-day-detail { display:none; padding:10px 13px; }
+.history-day-detail.open { display:block; }
+.history-detail-row { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px; }
+.history-detail-row span:last-child { color:var(--text); }
+
+/* SETTINGS */
+.settings-block { background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; margin-bottom:12px; }
+.settings-title { padding:11px 14px; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; border-bottom:1px solid var(--border); }
+.settings-row { display:flex; align-items:center; padding:13px 14px; gap:10px; border-bottom:1px solid var(--border); }
+.settings-row:last-child { border-bottom:none; }
+.settings-row-label { flex:1; font-size:13px; }
+.settings-input { background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:'Space Mono',monospace; font-size:13px; padding:7px 10px; width:90px; text-align:right; outline:none; }
+.settings-input:focus { border-color:var(--yellow); }
+.del-btn { background:none; border:1px solid #ff4444; color:#ff4444; border-radius:6px; padding:6px 10px; font-size:11px; cursor:pointer; }
+
+.action-btn { width:100%; padding:13px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:'Syne',sans-serif; font-weight:700; font-size:13px; cursor:pointer; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; display:flex; align-items:center; justify-content:center; gap:8px; }
+.action-btn.danger { border-color:#ff4444; color:#ff4444; }
+.action-btn.success { border-color:var(--green); color:var(--green); }
+.version-note { font-size:11px; color:var(--muted); text-align:center; margin-top:6px; line-height:1.8; }
+
+/* BACKUP BANNER */
+.backup-banner { background:#1a1205; border:1px solid var(--yellow); border-radius:10px; padding:12px 14px; margin-bottom:12px; display:none; align-items:center; gap:10px; }
+.backup-banner.show { display:flex; }
+.backup-banner-text { flex:1; font-size:12px; color:var(--yellow); line-height:1.5; }
+.backup-banner-btn { background:var(--yellow); color:#000; border:none; border-radius:7px; padding:7px 12px; font-family:'Syne',sans-serif; font-weight:700; font-size:12px; cursor:pointer; white-space:nowrap; }
+
+/* MODAL */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:200; align-items:center; justify-content:center; padding:20px; }
+.modal-overlay.open { display:flex; }
+.modal { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; width:100%; max-width:320px; }
+.modal-title { font-family:'Syne',sans-serif; font-weight:800; font-size:16px; margin-bottom:8px; }
+.modal-body { font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:18px; }
+.modal-body strong { color:var(--pink); }
+.modal-actions { display:flex; gap:10px; }
+.modal-actions button { flex:1; padding:12px; border-radius:8px; font-family:'Syne',sans-serif; font-weight:700; font-size:13px; cursor:pointer; border:none; }
+.btn-cancel { background:var(--surface2); color:var(--muted); }
+.btn-confirm { background:var(--pink); color:white; }
+.btn-confirm.safe { background:var(--green); color:#000; }
+
+/* TOAST */
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--surface2); border:1px solid var(--cyan); color:var(--cyan); padding:10px 20px; border-radius:30px; font-size:13px; font-family:'Syne',sans-serif; font-weight:700; z-index:999; transition:transform 0.3s cubic-bezier(0.4,0,0.2,1); pointer-events:none; white-space:nowrap; }
+.toast.show { transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">Tik<span>$</span>Tracker</div>
+    <div class="month-nav">
+      <button class="nav-btn" onclick="changeViewMonth(-1)">‹</button>
+      <div class="month-nav-label" id="monthLabel">—</div>
+      <button class="nav-btn" id="monthNextBtn" onclick="changeViewMonth(1)">›</button>
+    </div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  <div class="progress-stats">
+    <div class="total-big" id="totalBig">$0.00 <span>USD</span></div>
+    <div class="goal-info">
+      Meta: <strong id="goalDisplay">$1,500</strong><br>
+      Faltan: <span id="remaining">$1,500.00</span>
+      <span class="pct-badge" id="pctBadge">0%</span>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('input')">Registrar</div>
+  <div class="tab" onclick="switchTab('stats')">Stats</div>
+  <div class="tab" onclick="switchTab('history')">Historial</div>
+  <div class="tab" onclick="switchTab('settings')">Config</div>
+</div>
+
+<!-- REGISTRAR -->
+<div class="section active" id="sec-input">
+  <div class="backup-banner" id="backupBanner">
+    <div class="backup-banner-text">⚠️ Fin de mes cerca — haz backup de tus datos.</div>
+    <button class="backup-banner-btn" onclick="exportBackup()">Exportar</button>
+  </div>
+  <div class="date-row">
+    <div class="date-label">Fecha</div>
+    <div class="date-nav">
+      <button class="nav-btn" onclick="changeDay(-1)">‹</button>
+      <div class="date-val" id="todayDate">—</div>
+      <button class="nav-btn" onclick="changeDay(1)">›</button>
+    </div>
+  </div>
+  <div id="accountsList"></div>
+  <button class="save-btn" id="saveBtn" onclick="saveDay()">💾 Guardar día</button>
+  <div class="add-account-row">
+    <input class="add-input" id="newAccountName" placeholder="Nueva cuenta TikTok..." maxlength="30">
+    <button class="add-btn" onclick="addAccount()">+ Agregar</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="section" id="sec-stats">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Total mes</div><div class="stat-value cyan" id="s-total">$0</div></div>
+    <div class="stat-card"><div class="stat-label">Días reg.</div><div class="stat-value yellow" id="s-days">0</div></div>
+    <div class="stat-card"><div class="stat-label">Mejor día</div><div class="stat-value green" id="s-best">$0</div></div>
+    <div class="stat-card"><div class="stat-label">Prom./día</div><div class="stat-value pink" id="s-avg">$0</div></div>
+  </div>
+  <div class="projection-chip">
+    <div class="proj-icon" id="projIcon">📊</div>
+    <div class="proj-text" id="projText">Sin datos suficientes aún.</div>
+  </div>
+  <div class="section-title">Ganancias por cuenta</div>
+  <div class="account-breakdown"><div id="breakdownList"></div></div>
+</div>
+
+<!-- HISTORIAL -->
+<div class="section" id="sec-history">
+  <div class="history-header">
+    <div class="history-month-label" id="historyMonthLabel">—</div>
+    <div class="history-month-total" id="historyMonthTotal"></div>
+  </div>
+  <div id="historyList"></div>
+</div>
+
+<!-- CONFIG -->
+<div class="section" id="sec-settings">
+  <div class="settings-block">
+    <div class="settings-title">Meta mensual</div>
+    <div class="settings-row">
+      <div class="settings-row-label">Meta (USD)</div>
+      <input class="settings-input" id="goalInput" type="number" value="1500" onchange="updateGoal()">
+    </div>
+  </div>
+  <div class="settings-block">
+    <div class="settings-title">Cuentas activas</div>
+    <div id="settingsAccounts"></div>
+  </div>
+  <div style="margin-top:16px">
+    <button class="action-btn success" onclick="exportBackup()">📤 Exportar backup (JSON)</button>
+    <button class="action-btn" onclick="triggerImport()">📥 Importar backup</button>
+    <button class="action-btn danger" onclick="confirmResetMonth()">🗑 Borrar mes actual</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+  <div class="version-note">v2.0 · Datos en este navegador<br>Exporta cada mes como respaldo</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Confirmar</div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-confirm" id="modalConfirmBtn" onclick="modalConfirmAction()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────
+const STORAGE_KEY = 'tiktracker_v2';
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {
+    goal: 1500,
+    accounts: [
+      { id:'a1', name:'HistoriasSombrias', color:'#ff2d78' },
+      { id:'a2', name:'Tikcineclips',      color:'#00f0ff' },
+      { id:'a3', name:'Clips',             color:'#ffe600' }
+    ],
+    days: {}
+  };
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+// ── DATE STATE ─────────────────────────────────────
+const TODAY = new Date();
+let selectedDate = new Date(TODAY);
+let viewMonth = { year: TODAY.getFullYear(), month: TODAY.getMonth() };
+
+function dateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function monthKeyOf(y, m) { return `${y}-${String(m+1).padStart(2,'0')}`; }
+function isCurrentMonth() { return viewMonth.year===TODAY.getFullYear() && viewMonth.month===TODAY.getMonth(); }
+
+function changeViewMonth(delta) {
+  let { year, month } = viewMonth;
+  month += delta;
+  if (month > 11) { month=0; year++; }
+  if (month < 0)  { month=11; year--; }
+  if (year > TODAY.getFullYear() || (year===TODAY.getFullYear() && month>TODAY.getMonth())) return;
+  viewMonth = { year, month };
+  renderAll();
+}
+
+function changeDay(delta) {
+  const next = new Date(selectedDate);
+  next.setDate(next.getDate() + delta);
+  const monthStart = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+  const todayFlat  = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate());
+  if (next < monthStart || next > todayFlat) return;
+  selectedDate = next;
+  renderHeader();
+  renderAccountsInput();
+}
+
+// ── HELPERS ────────────────────────────────────────
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+function getDaysForViewMonth() {
+  const mk = monthKeyOf(viewMonth.year, viewMonth.month);
+  return Object.entries(state.days).filter(([k])=>k.startsWith(mk)).map(([k,v])=>({date:k,...v}));
+}
+function getMonthTotal() { return getDaysForViewMonth().reduce((s,d)=>s+(d.total||0),0); }
+function daysInViewMonth() { return new Date(viewMonth.year, viewMonth.month+1, 0).getDate(); }
+function fmt(n) { return '$'+Number(n).toFixed(2); }
+function getInitials(name) { return name.slice(0,2).toUpperCase(); }
+
+// ── RENDER HEADER ──────────────────────────────────
+function renderHeader() {
+  document.getElementById('monthLabel').textContent = MONTHS[viewMonth.month].slice(0,3)+' '+viewMonth.year;
+  document.getElementById('monthNextBtn').style.opacity = isCurrentMonth() ? '0.3' : '1';
+
+  const total = getMonthTotal();
+  const pct   = Math.min(100,(total/state.goal)*100);
+  document.getElementById('totalBig').innerHTML = `${fmt(total)} <span>USD</span>`;
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('remaining').textContent = fmt(Math.max(0,state.goal-total));
+  document.getElementById('goalDisplay').textContent = '$'+state.goal.toLocaleString();
+  document.getElementById('goalInput').value = state.goal;
+  const badge = document.getElementById('pctBadge');
+  badge.textContent = Math.round(pct)+'%';
+  badge.className = 'pct-badge'+(pct>=100?' hit':'');
+
+  // Date label in registrar
+  const isToday = dateKey(selectedDate)===dateKey(TODAY);
+  const label = selectedDate.toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'});
+  document.getElementById('todayDate').innerHTML = label+(isToday?'<span class="today-dot"></span>':'');
+
+  // Backup banner: show last 3 days of month
+  if (isCurrentMonth()) {
+    document.getElementById('backupBanner').classList.toggle('show', TODAY.getDate()>=daysInViewMonth()-2);
+  } else {
+    document.getElementById('backupBanner').classList.remove('show');
+  }
+}
+
+// ── RENDER ACCOUNTS INPUT ──────────────────────────
+function renderAccountsInput() {
+  const tk = dateKey(selectedDate);
+  const existing = state.days[tk] || {};
+  const mk = monthKeyOf(TODAY.getFullYear(), TODAY.getMonth());
+  let html = '';
+  state.accounts.forEach(acc => {
+    const val = existing[acc.id]!==undefined ? existing[acc.id] : '';
+    const monthly = Object.entries(state.days)
+      .filter(([k])=>k.startsWith(mk))
+      .reduce((s,[,d])=>s+(parseFloat(d[acc.id])||0),0);
+    html += `
+      <div class="account-card">
+        <div class="account-icon" style="background:${acc.color}22;color:${acc.color}">${getInitials(acc.name)}</div>
+        <div class="account-info">
+          <div class="account-name">@${acc.name}</div>
+          <div class="account-sub">Este mes: ${fmt(monthly)}</div>
+        </div>
+        <input class="amount-input" type="number" min="0" step="0.01"
+          placeholder="0.00" id="inp_${acc.id}" value="${val!==''?val:''}">
+      </div>`;
+  });
+  document.getElementById('accountsList').innerHTML = html;
+}
+
+// ── SAVE DAY ───────────────────────────────────────
+function saveDay() {
+  const tk = dateKey(selectedDate);
+  const entry = {};
+  let anyFilled = false;
+  state.accounts.forEach(acc => {
+    const el = document.getElementById('inp_'+acc.id);
+    const v  = el ? parseFloat(el.value) : 0;
+    entry[acc.id] = isNaN(v) ? 0 : v;
+    if (entry[acc.id]>0) anyFilled = true;
+  });
+  if (!anyFilled) { showToast('⚠ Ingresa al menos un valor'); return; }
+  entry.total = state.accounts.reduce((s,acc)=>s+(entry[acc.id]||0),0);
+  state.days[tk] = entry;
+  saveState(); renderAll();
+  showToast('✓ Guardado — '+fmt(entry.total));
+  const btn = document.getElementById('saveBtn');
+  btn.textContent='✓ Guardado!'; btn.classList.add('saved');
+  setTimeout(()=>{ btn.textContent='💾 Guardar día'; btn.classList.remove('saved'); },1800);
+}
+
+// ── RENDER STATS ───────────────────────────────────
+function renderStats() {
+  const days  = getDaysForViewMonth();
+  const total = getMonthTotal();
+  const nDays = days.length;
+  const best  = days.reduce((m,d)=>Math.max(m,d.total||0),0);
+  const avg   = nDays>0 ? total/nDays : 0;
+
+  document.getElementById('s-total').textContent = fmt(total);
+  document.getElementById('s-days').textContent  = nDays;
+  document.getElementById('s-best').textContent  = fmt(best);
+  document.getElementById('s-avg').textContent   = fmt(avg);
+
+  const totalDays = daysInViewMonth();
+  let projHtml='Sin datos suficientes aún.', projIcon='📊';
+
+  if (nDays>0 && isCurrentMonth()) {
+    const daysPassed = TODAY.getDate();
+    const daysLeft   = totalDays - daysPassed;
+    const realAvg    = total / daysPassed;           // avg over all days passed, not just registered
+    const projected  = realAvg * totalDays;
+    const diff       = projected - state.goal;
+    projIcon = diff>=0 ? '🚀' : '⚠️';
+    projHtml = `<strong>Proyección: ${fmt(projected)}</strong>
+      ${diff>=0
+        ? `Superarás la meta en ${fmt(diff)}`
+        : `Faltan ${fmt(Math.abs(diff))} para la meta`}<br>
+      Necesitas ${fmt(Math.max(0,(state.goal-total)/Math.max(daysLeft,1)))} /día — quedan ${daysLeft} días`;
+  } else if (nDays>0) {
+    projIcon = total>=state.goal ? '🏆' : '📉';
+    projHtml = total>=state.goal
+      ? `<strong>Meta cumplida ✓</strong>Ganaste ${fmt(total)} (meta: ${fmt(state.goal)})`
+      : `<strong>Meta no alcanzada</strong>Ganaste ${fmt(total)} de ${fmt(state.goal)}`;
+  }
+
+  document.getElementById('projIcon').textContent = projIcon;
+  document.getElementById('projText').innerHTML = projHtml;
+
+  const mk = monthKeyOf(viewMonth.year, viewMonth.month);
+  const accTotals = state.accounts.map(acc=>({
+    acc,
+    total: Object.entries(state.days).filter(([k])=>k.startsWith(mk)).reduce((s,[,d])=>s+(parseFloat(d[acc.id])||0),0)
+  }));
+  const maxAcc = Math.max(...accTotals.map(a=>a.total),0.01);
+  let bhtml='';
+  accTotals.forEach(({acc,total})=>{
+    bhtml += `
+      <div class="breakdown-row">
+        <div class="breakdown-name" style="color:${acc.color}">@${acc.name}</div>
+        <div class="breakdown-bar-wrap"><div class="breakdown-bar" style="width:${(total/maxAcc)*100}%;background:${acc.color}"></div></div>
+        <div class="breakdown-amt">${fmt(total)}</div>
+      </div>`;
+  });
+  document.getElementById('breakdownList').innerHTML = bhtml;
+}
+
+// ── RENDER HISTORY ─────────────────────────────────
+function renderHistory() {
+  const { year, month } = viewMonth;
+  document.getElementById('historyMonthLabel').textContent = MONTHS[month]+' '+year;
+  document.getElementById('historyMonthTotal').textContent = fmt(getMonthTotal());
+
+  const totalDays = daysInViewMonth();
+  let html = '';
+
+  for (let d=1; d<=totalDays; d++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dateObj = new Date(year, month, d);
+    if (dateObj > TODAY) continue;
+
+    const dayData = state.days[dateStr];
+    const label   = dateObj.toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'});
+    const id      = 'h_'+dateStr.replace(/-/g,'');
+
+    if (!dayData) {
+      html += `
+        <div class="history-day empty-day">
+          <div class="history-day-header">
+            <div class="history-day-date">${label}</div>
+            <div class="history-day-total empty">sin registro</div>
+          </div>
+        </div>`;
+    } else {
+      html += `
+        <div class="history-day">
+          <div class="history-day-header" onclick="toggleHistory('${id}',this)">
+            <div class="history-day-date">${label}</div>
+            <div class="history-day-right">
+              <div class="history-day-total">${fmt(dayData.total||0)}</div>
+              <button class="del-day-btn" onclick="event.stopPropagation();confirmDeleteDay('${dateStr}')">✕</button>
+            </div>
+          </div>
+          <div class="history-day-detail" id="${id}">
+            ${state.accounts.map(acc=>`
+              <div class="history-detail-row">
+                <span style="color:${acc.color}">@${acc.name}</span>
+                <span>${fmt(parseFloat(dayData[acc.id])||0)}</span>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+  }
+
+  document.getElementById('historyList').innerHTML = html || `<div class="history-empty">Sin registros en este mes.</div>`;
+}
+
+function toggleHistory(id, header) {
+  document.getElementById(id).classList.toggle('open');
+  header.classList.toggle('open');
+}
+
+// ── RENDER SETTINGS ────────────────────────────────
+function renderSettings() {
+  let html='';
+  state.accounts.forEach(acc=>{
+    html+=`
+      <div class="settings-row">
+        <div class="settings-row-label" style="color:${acc.color}">@${acc.name}</div>
+        <button class="del-btn" onclick="confirmDeleteAccount('${acc.id}')">Quitar</button>
+      </div>`;
+  });
+  document.getElementById('settingsAccounts').innerHTML = html;
+}
+
+// ── ADD ACCOUNT ────────────────────────────────────
+function addAccount() {
+  const input = document.getElementById('newAccountName');
+  const name  = input.value.trim();
+  if (!name) { showToast('⚠ Escribe un nombre'); return; }
+  if (state.accounts.find(a=>a.name.toLowerCase()===name.toLowerCase())) { showToast('⚠ Ya existe'); return; }
+  const colors=['#b44dff','#ff9500','#00e87a','#ff6b35','#4dc8ff','#ff2d78'];
+  state.accounts.push({id:'a'+Date.now(), name, color:colors[state.accounts.length%colors.length]});
+  saveState(); input.value=''; renderAll(); showToast('✓ @'+name+' agregada');
+}
+
+// ── DELETE ACCOUNT ─────────────────────────────────
+function confirmDeleteAccount(id) {
+  const acc = state.accounts.find(a=>a.id===id);
+  if (!acc) return;
+  showModal('¿Quitar cuenta?',`Se quitará <strong>@${acc.name}</strong>. Los datos históricos se conservan.`,
+    ()=>{ if(state.accounts.length<=1){showToast('⚠ Mínimo 1 cuenta');return;} state.accounts=state.accounts.filter(a=>a.id!==id); saveState();renderAll();showToast('Cuenta eliminada'); }, true);
+}
+
+// ── UPDATE GOAL ────────────────────────────────────
+function updateGoal() {
+  const v=parseFloat(document.getElementById('goalInput').value);
+  if(!isNaN(v)&&v>0){state.goal=v;saveState();renderAll();showToast('✓ Meta: '+fmt(v));}
+}
+
+// ── DELETE DAY ─────────────────────────────────────
+function confirmDeleteDay(dateStr) {
+  const [y,m,d]=dateStr.split('-');
+  const label=new Date(y,m-1,d).toLocaleDateString('es-CO',{day:'numeric',month:'long'});
+  showModal('¿Borrar este día?',`Se eliminarán los datos del <strong>${label}</strong>. No se puede deshacer.`,
+    ()=>{ delete state.days[dateStr]; saveState();renderAll();showToast('Día eliminado'); }, true);
+}
+
+// ── RESET MONTH ────────────────────────────────────
+function confirmResetMonth() {
+  showModal('¿Borrar mes actual?','Se eliminarán <strong>todos los registros</strong> del mes actual.',
+    ()=>{ const mk=monthKeyOf(TODAY.getFullYear(),TODAY.getMonth()); Object.keys(state.days).forEach(k=>{if(k.startsWith(mk))delete state.days[k];}); saveState();renderAll();showToast('Mes eliminado'); }, true);
+}
+
+// ── EXPORT / IMPORT ────────────────────────────────
+function exportBackup() {
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`tiktracker-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('✓ Backup exportado');
+}
+function triggerImport(){ document.getElementById('importFile').click(); }
+function importBackup(event) {
+  const file=event.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    try {
+      const imported=JSON.parse(e.target.result);
+      if(!imported.accounts||!imported.days) throw new Error();
+      showModal('¿Importar backup?','Se reemplazarán los datos actuales con el archivo seleccionado.',
+        ()=>{ state=imported; if(!state.goal)state.goal=1500; saveState();renderAll();showToast('✓ Backup importado'); });
+    } catch(err){ showToast('⚠ Archivo inválido'); }
+  };
+  reader.readAsText(file);
+  event.target.value='';
+}
+
+// ── MODAL ──────────────────────────────────────────
+let _modalAction=null;
+function showModal(title, body, onConfirm, isDanger=false) {
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=body;
+  const btn=document.getElementById('modalConfirmBtn');
+  btn.className='btn-confirm'+(isDanger?'':' safe');
+  btn.textContent=isDanger?'Borrar':'Confirmar';
+  _modalAction=onConfirm;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); _modalAction=null; }
+function modalConfirmAction(){ closeModal(); if(_modalAction)_modalAction(); }
+
+// ── TABS ───────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+tab).classList.add('active');
+  ['input','stats','history','settings'].forEach((t,i)=>{ if(t===tab)document.querySelectorAll('.tab')[i].classList.add('active'); });
+}
+
+// ── TOAST ──────────────────────────────────────────
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ── INIT ───────────────────────────────────────────
+function renderAll() { renderHeader(); renderAccountsInput(); renderStats(); renderHistory(); renderSettings(); }
+
+if (Object.keys(state.days).length===0) selectedDate=new Date(2026,3,1);
+renderAll();
+</script>
+</body>
+</html>
